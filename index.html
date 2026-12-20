@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIAG · Control de Avances</title>
+<meta name="theme-color" content="#1f3a68"><link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css"></head><body>
+
+<div id="login"><form class="box" id="fLogin">
+  <img src="logo.png" alt="SIAG"><h2>Control de avances</h2>
+  <label>Usuario</label><input id="lu" autocomplete="username" required>
+  <label style="margin-top:.6rem">Clave</label><input id="lp" type="password" autocomplete="current-password" required>
+  <div id="lerr" class="alert hide"></div>
+  <button class="btn" style="width:100%;margin-top:1rem">Ingresar</button>
+</form></div>
+
+<div id="app" class="hide">
+<aside id="side"><img src="logo.png" alt="SIAG">
+  <button data-v="dash" class="on">Dashboard</button><button data-v="reg">Registrar medición</button>
+  <button data-v="hist">Historial</button><button data-v="pend">Pendientes de medición</button>
+  <button data-v="conf">Conflictos <span id="nConf"></span></button>
+  <button data-v="rep">Reportes</button><button data-v="cat" class="adm">Niveles y labores</button>
+  <button id="out">Cerrar sesión</button></aside>
+<main>
+<div class="top"><button class="btn l" id="menuBtn">☰</button><span id="who"></span>
+  <span class="pill" id="st">ONLINE</span><span id="pc"></span><button class="btn s" id="bSync">Sincronizar</button></div>
+
+<section id="v-dash"><h2>Dashboard</h2><div class="kpis" id="kp"></div>
+  <div class="card"><h3>Avance por nivel (mes actual)</h3><div class="wrap"><table id="tNiv"></table></div></div></section>
+
+<section id="v-reg" class="hide"><h2>Registrar medición</h2><form class="card" id="fReg">
+  <div class="grid">
+   <div><label>Fecha</label><input type="date" id="fecha" required></div>
+   <div><label>Nivel</label><select id="nivel" required></select></div>
+   <div><label>Labor</label><select id="labor" required></select></div>
+   <div><label>Responsable</label><input id="resp" required maxlength="80"></div></div>
+  <h3 style="margin-top:1rem">Contra inicial (CTI) · m</h3><div class="grid">
+   <div><label>CTI M1</label><input type="number" step="0.01" min="0" id="cti1" inputmode="decimal"></div>
+   <div><label>CTI M2</label><input type="number" step="0.01" min="0" id="cti2" inputmode="decimal"></div>
+   <div><label>CTI manual (tiene prioridad)</label><input type="number" step="0.01" min="0" id="ctiManual" inputmode="decimal"></div></div>
+  <h3 style="margin-top:1rem">Contra final (CTF) · m</h3><div class="grid">
+   <div><label>CTF M1</label><input type="number" step="0.01" min="0" id="ctf1" inputmode="decimal"></div>
+   <div><label>CTF M2</label><input type="number" step="0.01" min="0" id="ctf2" inputmode="decimal"></div></div>
+  <h3 style="margin-top:1rem">Dimensiones de la labor · m</h3><div class="grid">
+   <div><label>Ancho</label><input type="number" step="0.01" min="0.01" max="30" id="ancho" inputmode="decimal"></div>
+   <div><label>Alto</label><input type="number" step="0.01" min="0.01" max="30" id="alto" inputmode="decimal"></div></div>
+  <div class="res"><div>CTI efectivo<b id="rCti">–</b></div><div>CTF efectivo<b id="rCtf">–</b></div><div>Avance real (m)<b id="rAv">–</b></div><div>Área (m²)<b id="rAr">–</b></div><div>Volumen (m³)<b id="rVo">–</b></div></div>
+  <div id="rAl" class="alert hide">El avance es negativo: revisa las mediciones. Se guardará como OBSERVADO.</div>
+  <label>Observaciones</label><textarea id="obs" rows="2" maxlength="500"></textarea>
+  <p><button class="btn">Guardar medición</button> <button type="button" class="btn l" id="bNew">Limpiar</button> <span id="rMsg"></span></p></form></section>
+
+<section id="v-hist" class="hide"><h2>Historial de avances</h2><div class="card">
+  <div class="bar"><div><label>Periodo</label><select id="hPer"><option value="">Personalizado</option><option value="d">Hoy</option><option value="w">Esta semana</option><option value="m">Este mes</option></select></div>
+   <div><label>Desde</label><input type="date" id="hD"></div><div><label>Hasta</label><input type="date" id="hH"></div>
+   <div><label>Nivel</label><select id="hN"></select></div><div><label>Buscar</label><input id="hQ" placeholder="Labor, responsable…"></div></div>
+  <div class="wrap"><table id="tH"></table></div>
+  <p><button class="btn l" id="pPrev">Anterior</button> <span id="pInfo"></span> <button class="btn l" id="pNext">Siguiente</button></p></div></section>
+
+<section id="v-pend" class="hide"><h2>Labores pendientes de medición</h2><div class="card">
+  <div class="bar"><div><label>Fecha</label><input type="date" id="pF"></div></div><div class="wrap"><table id="tP"></table></div></div></section>
+
+<section id="v-conf" class="hide"><h2>Conflictos de sincronización</h2><div class="card"><div class="wrap"><table id="tC"></table></div></div></section>
+
+<section id="v-rep" class="hide"><h2>Reportes</h2><div class="card"><p>Se exporta lo filtrado en <b>Historial</b>.</p>
+  <button class="btn s" id="bCsv">Exportar a Excel (.csv)</button> <button class="btn s" id="bPdf">Exportar a PDF</button></div></section>
+
+<section id="v-cat" class="hide"><h2>Niveles y labores</h2><div class="card"><div class="bar">
+  <div><label>Nuevo nivel</label><input id="cN"></div><div style="flex:0"><button class="btn" id="bN">Agregar</button></div>
+  <div><label>Nivel</label><select id="cLn"></select></div><div><label>Nueva labor</label><input id="cL"></div><div style="flex:0"><button class="btn" id="bL">Agregar</button></div></div>
+  <div class="wrap"><table id="tCat"></table></div><p id="cMsg"></p></div></section>
+</main></div>
+<script>
+/* ===== CONFIGURACIÓN: pega aquí la URL de la Web App de Apps Script (termina en /exec) ===== */
+const API = 'PEGAR_URL_WEB_APP';
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+let DB, S = null, CAT = { niveles: [], labores: [] }, MEDS = [], page = 1, syncing = false, editing = null;
+const PS = 10;
+
+/* ---------- IndexedDB ---------- */
+const open = () => new Promise((ok, ko) => { const r = indexedDB.open('siag', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('meds', { keyPath: 'id' }); r.result.createObjectStore('meta'); };
+  r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+const tx = (st, m, fn) => new Promise((ok, ko) => { const t = DB.transaction(st, m), o = fn(t.objectStore(st)); t.oncomplete = () => ok(o && o.result); t.onerror = () => ko(t.error); });
+const getM = k => tx('meta', 'readonly', s => s.get(k)), setM = (k, v) => tx('meta', 'readwrite', s => s.put(v, k));
+const allMeds = () => tx('meds', 'readonly', s => s.getAll()), putMed = m => tx('meds', 'readwrite', s => s.put(m));
+
+/* ---------- Cálculos (en el dispositivo) ---------- */
+const nm = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+function calc(r) {
+  const a = nm(r.cti1), b = nm(r.cti2), man = nm(r.ctiManual), c = nm(r.ctf1), d = nm(r.ctf2);
+  const cti = man !== null ? man : (a !== null && b !== null ? (a + b) / 2 : null), ctf = c !== null && d !== null ? (c + d) / 2 : null;
+  const av = cti !== null && ctf !== null ? ctf - cti : null, an = nm(r.ancho), al = nm(r.alto), ar = an !== null && al !== null ? an * al : null;
+  const vo = av !== null && ar !== null ? av * ar : null, q = x => x === null ? '' : Math.round(x * 1e4) / 1e4;
+  return { ctiEf: q(cti), ctfEf: q(ctf), avance: q(av), area: q(ar), volumen: q(vo), estado: av === null ? 'PENDIENTE' : av < 0 ? 'OBSERVADO' : 'COMPLETO' };
+}
+const f2 = v => v === '' || v == null ? '–' : (Math.round(v * 100) / 100).toString();
+
+/* ---------- API ---------- */
+async function api(action, data) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action, token: S && S.token, data }) });
+  const j = await r.json();
+  if (j.error === 'SESION' && S) { S.token = null; await setM('session', S); toLogin('Sesión expirada. Ingresa de nuevo para sincronizar (tus datos locales siguen guardados).'); }
+  return j;
+}
+function toLogin(msg) { $('#app').classList.add('hide'); $('#login').classList.remove('hide'); const e = $('#lerr'); e.textContent = msg || ''; e.classList.toggle('hide', !msg); }
+$('#fLogin').onsubmit = async ev => {
+  ev.preventDefault();
+  try {
+    const j = await api('login', { usuario: $('#lu').value, clave: $('#lp').value });
+    if (j.error) return toLogin(j.error);
+    S = { token: j.token, user: j.user, permisos: j.permisos }; await setM('session', S); $('#lp').value = ''; start();
+  } catch (e) { toLogin(navigator.onLine ? 'No se pudo conectar con el servidor' : 'Sin conexión: el primer ingreso requiere internet'); }
+};
+$('#out').onclick = async () => { try { await api('logout', { token: S.token }); } catch (e) { } S.token = null; await setM('session', S); toLogin(); };
+
+/* ---------- Estado de conexión y sincronización ---------- */
+async function status(force) {
+  const s = force || (syncing ? 'SINCRONIZANDO' : navigator.onLine ? 'ONLINE' : 'OFFLINE'); const p = $('#st'); p.textContent = s; p.className = 'pill ' + s;
+  const m = await allMeds(), pend = m.filter(x => x.sync === 'pending').length, cf = m.filter(x => x.sync === 'conflict').length;
+  $('#pc').textContent = pend ? pend + ' pendiente(s) de sincronizar' : 'Todo sincronizado'; $('#nConf').textContent = cf ? '(' + cf + ')' : '';
+}
+async function sync() {
+  if (syncing || !navigator.onLine || !S || !S.token) return; syncing = true; status();
+  try {
+    const m = await allMeds(), pend = m.filter(x => x.sync === 'pending');
+    for (let i = 0; i < pend.length; i += 100) {
+      const lote = pend.slice(i, i + 100), j = await api('sync', { records: lote.map(({ sync, server, motivo, ...r }) => r) });
+      if (!j.ok) break;
+      for (const o of j.saved) { const x = lote.find(y => y.id === o.id); if (x) { x.version = o.version; x.baseVersion = o.version; x.sync = 'synced'; delete x.server; delete x.motivo; await putMed(x); } }
+      for (const c of j.conflicts) { const x = lote.find(y => y.id === c.id); if (x) { x.sync = 'conflict'; x.server = c.server || null; x.motivo = c.motivo; await putMed(x); } }
+    }
+    await pull();
+  } catch (e) { } finally { syncing = false; await status(); await refresh(); }
+}
+async function pull() {
+  const since = await getM('lastPull') || '', j = await api('pull', { since });
+  if (!j.ok) return; CAT = j.cat; await setM('cat', CAT);
+  for (const s of j.meds) {
+    const l = (await tx('meds', 'readonly', st => st.get(s.id)));
+    if (l && l.sync !== 'synced') continue; // nunca pisar cambios locales sin confirmar
+    s.sync = 'synced'; s.baseVersion = s.version; await putMed(s);
+  }
+  await setM('lastPull', j.now);
+}
+window.addEventListener('online', () => { status(); sync(); }); window.addEventListener('offline', () => status());
+$('#bSync').onclick = sync; setInterval(() => { if (navigator.onLine) sync(); }, 60000);
+
+/* ---------- Navegación ---------- */
+$$('aside button[data-v]').forEach(b => b.onclick = () => show(b.dataset.v));
+$('#menuBtn').onclick = () => $('#side').classList.toggle('open');
+function show(v) {
+  $$('main > section').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v)); $$('aside button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('#side').classList.remove('open'); refresh();
+}
+const isAdmin = () => S && S.user.rol === 'admin';
+
+/* ---------- Catálogos ---------- */
+const nivelesAct = () => CAT.niveles.filter(n => n.activo === 'SI');
+const laboresDe = n => CAT.labores.filter(l => l.nivel === String(n) && l.activo === 'SI');
+function fillSel(sel, items, ph) { sel.innerHTML = (ph ? `<option value="">${ph}</option>` : '') + items.map(i => `<option>${esc(i)}</option>`).join(''); }
+function loadSelects() {
+  fillSel($('#nivel'), nivelesAct().map(n => n.nivel)); fillSel($('#hN'), CAT.niveles.map(n => n.nivel), 'Todos'); fillSel($('#cLn'), CAT.niveles.map(n => n.nivel));
+  fillSel($('#labor'), laboresDe($('#nivel').value).map(l => l.labor));
+}
+$('#nivel').onchange = () => fillSel($('#labor'), laboresDe($('#nivel').value).map(l => l.labor));
+
+/* ---------- Registro ---------- */
+const campos = ['cti1', 'cti2', 'ctiManual', 'ctf1', 'ctf2', 'ancho', 'alto'];
+function liveCalc() {
+  const r = Object.fromEntries(campos.map(k => [k, $('#' + k).value])), c = calc(r);
+  $('#rCti').textContent = f2(c.ctiEf); $('#rCtf').textContent = f2(c.ctfEf); $('#rAv').textContent = f2(c.avance); $('#rAr').textContent = f2(c.area); $('#rVo').textContent = f2(c.volumen);
+  $('#rAl').classList.toggle('hide', c.estado !== 'OBSERVADO'); return c;
+}
+campos.forEach(k => $('#' + k).addEventListener('input', liveCalc));
+function resetForm() { editing = null; $('#fReg').reset(); $('#fecha').value = today(); $('#resp').value = S.user.nombre; loadSelects(); liveCalc(); $('#rMsg').textContent = ''; }
+$('#bNew').onclick = resetForm;
+$('#fReg').onsubmit = async ev => {
+  ev.preventDefault();
+  const r = { id: editing ? editing.id : crypto.randomUUID(), fecha: $('#fecha').value, nivel: $('#nivel').value, labor: $('#labor').value, responsable: $('#resp').value.trim(), obs: $('#obs').value.trim() };
+  campos.forEach(k => r[k] = $('#' + k).value);
+  for (const k of campos) { const v = nm(r[k]); if (r[k] !== '' && (v === null || v < 0)) return $('#rMsg').textContent = 'Valor inválido en ' + k; }
+  const all = await allMeds(); if (all.some(x => x.id !== r.id && x.fecha === r.fecha && x.labor === r.labor)) return $('#rMsg').textContent = 'Ya existe una medición de esa labor en esa fecha. Edítala desde el Historial.';
+  Object.assign(r, calc(r), { version: editing ? editing.version : 0, baseVersion: editing ? editing.baseVersion : 0, creadoPor: editing ? editing.creadoPor : S.user.usuario, sync: 'pending' });
+  await putMed(r); $('#rMsg').textContent = navigator.onLine ? 'Guardado. Sincronizando…' : 'Guardado en el dispositivo (sin conexión).';
+  const w = r.estado === 'OBSERVADO'; resetForm(); $('#rMsg').textContent = w ? 'Guardado como OBSERVADO (avance negativo).' : 'Medición guardada.'; await status(); sync();
+};
+async function editar(id) {
+  const m = MEDS.find(x => x.id === id); if (!m) return; if (m.creadoPor !== S.user.usuario && S.user.rol === 'operador') return alert('No puedes editar registros de otros usuarios');
+  show('reg'); editing = m; $('#fecha').value = m.fecha; $('#nivel').value = m.nivel; $('#nivel').onchange(); $('#labor').value = m.labor; $('#resp').value = m.responsable; $('#obs').value = m.obs || '';
+  campos.forEach(k => $('#' + k).value = m[k] ?? ''); liveCalc(); $('#rMsg').textContent = 'Editando registro. Los cambios quedan en el historial de auditoría.';
+}
+
+/* ---------- Historial / filtros ---------- */
+function rango(p) { const d = new Date(), t = today(); if (p === 'd') return [t, t];
+  if (p === 'w') { const x = new Date(d); x.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return [new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), t]; }
+  if (p === 'm') return [t.slice(0, 8) + '01', t]; return null; }
+$('#hPer').onchange = () => { const r = rango($('#hPer').value); if (r) { $('#hD').value = r[0]; $('#hH').value = r[1]; } page = 1; renderHist(); };
+['hD', 'hH', 'hN', 'hQ'].forEach(i => $('#' + i).addEventListener('input', () => { page = 1; renderHist(); }));
+$('#pPrev').onclick = () => { page = Math.max(1, page - 1); renderHist(); }; $('#pNext').onclick = () => { page++; renderHist(); };
+const filtrados = () => { const d = $('#hD').value, h = $('#hH').value, n = $('#hN').value, q = $('#hQ').value.toLowerCase();
+  return MEDS.filter(m => (!d || m.fecha >= d) && (!h || m.fecha <= h) && (!n || m.nivel === n) && (!q || (m.labor + ' ' + m.responsable).toLowerCase().includes(q))).sort((a, b) => b.fecha.localeCompare(a.fecha)); };
+function renderHist() {
+  const f = filtrados(), pages = Math.max(1, Math.ceil(f.length / PS)); page = Math.min(page, pages);
+  $('#tH').innerHTML = '<tr><th>Fecha</th><th>Nivel</th><th>Labor</th><th>CTI ef.</th><th>CTF ef.</th><th>Avance m</th><th>Vol. m³</th><th>Responsable</th><th>Estado</th><th></th></tr>' +
+    f.slice((page - 1) * PS, page * PS).map(m => `<tr><td>${esc(m.fecha)}</td><td>${esc(m.nivel)}</td><td>${esc(m.labor)}</td><td>${f2(m.ctiEf)}</td><td>${f2(m.ctfEf)}</td><td>${f2(m.avance)}</td><td>${f2(m.volumen)}</td><td>${esc(m.responsable)}</td>
+    <td><span class="tag ${m.estado}">${m.estado}</span> ${m.sync !== 'synced' ? `<span class="tag q">${m.sync === 'conflict' ? 'conflicto' : 'sin enviar'}</span>` : ''}</td><td><button class="btn l" data-e="${esc(m.id)}">Editar</button></td></tr>`).join('') || '<tr><td colspan="10">Sin registros para este filtro.</td></tr>';
+  $$('[data-e]').forEach(b => b.onclick = () => editar(b.dataset.e)); $('#pInfo').textContent = `Página ${page} de ${pages} · ${f.length} registros`;
+}
+
+/* ---------- Dashboard, pendientes, conflictos ---------- */
+function renderDash() {
+  const mes = today().slice(0, 7), M = MEDS.filter(m => m.fecha.startsWith(mes)), cnt = e => M.filter(m => m.estado === e).length, sum = k => M.reduce((a, m) => a + (+m[k] || 0), 0);
+  $('#kp').innerHTML = `<div class="kpi g">Completos (mes)<b>${cnt('COMPLETO')}</b></div><div class="kpi">Pendientes<b>${cnt('PENDIENTE')}</b></div><div class="kpi r">Observados<b>${cnt('OBSERVADO')}</b></div><div class="kpi">Avance del mes (m)<b>${f2(sum('avance'))}</b></div><div class="kpi">Volumen del mes (m³)<b>${f2(sum('volumen'))}</b></div>`;
+  $('#tNiv').innerHTML = '<tr><th>Nivel</th><th>Mediciones</th><th>Avance m</th><th>Volumen m³</th></tr>' + CAT.niveles.map(n => { const x = M.filter(m => m.nivel === n.nivel);
+    return `<tr><td>${esc(n.nivel)}</td><td>${x.length}</td><td>${f2(x.reduce((a, m) => a + (+m.avance || 0), 0))}</td><td>${f2(x.reduce((a, m) => a + (+m.volumen || 0), 0))}</td></tr>`; }).join('');
+}
+function renderPend() {
+  const f = $('#pF').value || today(), hechos = new Set(MEDS.filter(m => m.fecha === f && m.estado !== 'PENDIENTE').map(m => m.labor));
+  const p = CAT.labores.filter(l => l.activo === 'SI' && !hechos.has(l.labor));
+  $('#tP').innerHTML = '<tr><th>Nivel</th><th>Labor</th></tr>' + (p.map(l => `<tr><td>${esc(l.nivel)}</td><td>${esc(l.labor)}</td></tr>`).join('') || '<tr><td colspan="2">Todas las labores tienen medición completa.</td></tr>');
+}
+$('#pF').oninput = renderPend;
+function renderConf() {
+  const c = MEDS.filter(m => m.sync === 'conflict');
+  $('#tC').innerHTML = '<tr><th>Labor / fecha</th><th>Motivo</th><th>Mi versión (avance)</th><th>Servidor (avance)</th><th></th></tr>' + (c.map(m => `<tr><td>${esc(m.labor)} · ${esc(m.fecha)}</td><td>${esc(m.motivo)}</td><td>${f2(m.avance)}</td><td>${m.server ? f2(m.server.avance) : '–'}</td>
+    <td>${m.server ? `<button class="btn s" data-s="${esc(m.id)}">Usar servidor</button> ` : ''}${m.server && m.server.id === m.id ? `<button class="btn d" data-m="${esc(m.id)}">Forzar la mía</button>` : `<button class="btn d" data-x="${esc(m.id)}">Descartar</button>`}</td></tr>`).join('') || '<tr><td colspan="5">No hay conflictos.</td></tr>');
+  $$('[data-s]').forEach(b => b.onclick = async () => { const m = MEDS.find(x => x.id === b.dataset.s), s = m.server; await tx('meds', 'readwrite', st => st.delete(m.id)); if (s.id !== m.id) { /* duplicado: el servidor ya tiene la medición */ } s.sync = 'synced'; s.baseVersion = s.version; await putMed(s); await status(); refresh(); });
+  $$('[data-m]').forEach(b => b.onclick = async () => { const m = MEDS.find(x => x.id === b.dataset.m); m.baseVersion = m.server.version; m.sync = 'pending'; delete m.server; await putMed(m); sync(); });
+  $$('[data-x]').forEach(b => b.onclick = async () => { if (confirm('¿Descartar este registro local? No se enviará al servidor.')) { await tx('meds', 'readwrite', st => st.delete(b.dataset.x)); await status(); refresh(); } });
+}
+
+/* ---------- Reportes ---------- */
+$('#bCsv').onclick = () => {
+  const cols = ['fecha', 'nivel', 'labor', 'cti1', 'cti2', 'ctiManual', 'ctiEf', 'ctf1', 'ctf2', 'ctfEf', 'avance', 'ancho', 'alto', 'area', 'volumen', 'responsable', 'estado', 'obs'];
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', safe = v => /^[=+\-@]/.test(String(v)) && isNaN(v) ? "'" + v : v;
+  const csv = '\ufeff' + [cols.join(';')].concat(filtrados().map(m => cols.map(c => q(safe(m[c]))).join(';'))).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'avances_' + today() + '.csv'; a.click();
+};
+$('#bPdf').onclick = () => { show('hist'); setTimeout(() => print(), 200); };
+
+/* ---------- Administración de catálogo ---------- */
+function renderCat() {
+  $('#tCat').innerHTML = '<tr><th>Nivel</th><th>Labor</th><th>Activo</th><th></th></tr>' + CAT.labores.map(l => `<tr><td>${esc(l.nivel)}</td><td>${esc(l.labor)}</td><td>${l.activo}</td><td><button class="btn l" data-t="${esc(l.id)}" data-a="${l.activo}">${l.activo === 'SI' ? 'Desactivar' : 'Activar'}</button></td></tr>`).join('');
+  $$('[data-t]').forEach(b => b.onclick = () => cat({ tipo: 'labor', id: b.dataset.t, activo: b.dataset.a === 'SI' ? 'NO' : 'SI' }));
+}
+async function cat(d) {
+  if (!navigator.onLine) return $('#cMsg').textContent = 'Requiere conexión.';
+  const j = await api('guardarCatalogo', d); if (j.error) return $('#cMsg').textContent = j.error;
+  CAT = j.cat; await setM('cat', CAT); $('#cMsg').textContent = 'Guardado.'; loadSelects(); renderCat();
+}
+$('#bN').onclick = () => cat({ tipo: 'nivel', nivel: $('#cN').value }); $('#bL').onclick = () => cat({ tipo: 'labor', nivel: $('#cLn').value, labor: $('#cL').value });
+
+/* ---------- Arranque ---------- */
+async function refresh() {
+  MEDS = await allMeds(); const v = ($$('main > section').find(s => !s.classList.contains('hide')) || {}).id;
+  ({ 'v-dash': renderDash, 'v-hist': renderHist, 'v-pend': renderPend, 'v-conf': renderConf, 'v-cat': renderCat }[v] || (() => { }))();
+}
+async function start() {
+  $('#login').classList.add('hide'); $('#app').classList.remove('hide'); $('#who').textContent = S.user.nombre + ' (' + S.user.rol + ')';
+  $$('.adm').forEach(b => b.classList.toggle('hide', !isAdmin())); CAT = await getM('cat') || CAT; loadSelects(); resetForm(); await status(); show('dash'); sync();
+}
+(async () => {
+  DB = await open(); S = await getM('session');
+  if (S && S.user) start(); else toLogin(); // con sesión guardada se puede trabajar sin conexión
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+})();
+</script></body></html>
